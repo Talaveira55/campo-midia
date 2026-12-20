@@ -1,0 +1,18 @@
+name: Renovar token do Instagram
+on:
+  schedule:
+    - cron: '0 12 * * 1'   # toda segunda
+  workflow_dispatch:
+jobs:
+  renovar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Renovar e salvar
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          NOVO=$(python -c "import sys; sys.path.insert(0,'bot'); import ig; print(ig.renovar_token())")
+          echo "::add-mask::$NOVO"
+          gh secret set IG_TOKEN --body "$NOVO" --repo ${{ github.repository }}

@@ -1,0 +1,30 @@
+name: Story diário (Bom dia, produtor)
+on:
+  schedule:
+    - cron: '7 10 * * 1-6'   # 06h07 em Campo Grande, de segunda a sábado
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow numpy
+      - name: Gerar arte com cotações do dia
+        id: arte
+        env: { TZ: America/Campo_Grande }
+        run: echo "arquivo=$(python bot/story.py | tail -1)" >> "$GITHUB_OUTPUT"
+      - name: Subir a imagem
+        run: |
+          git config user.name robo && git config user.email robo@users.noreply.github.com
+          git add midia/stories && git commit -m "story $(date +%F)" && git push
+          sleep 20
+      - name: Publicar story
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: |
+          python -c "import sys; sys.path.insert(0,'bot'); import ig; print(ig.publicar('story', 'https://raw.githubusercontent.com/${{ github.repository }}/main/${{ steps.arte.outputs.arquivo }}'))"
