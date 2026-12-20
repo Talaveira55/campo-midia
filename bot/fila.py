@@ -14,6 +14,8 @@ RAW = f'https://raw.githubusercontent.com/{REPO}/main/'
 
 
 def main():
+    if not os.environ.get('IG_TOKEN'):
+        print('Sem IG_TOKEN ainda: nada publicado.'); return
     agora = datetime.datetime.now(datetime.timezone.utc)
     erros = 0
     for f in sorted(glob.glob(os.path.join(BASE, 'fila', '*.json'))):

@@ -9,6 +9,9 @@ jobs:
   story:
     runs-on: ubuntu-latest
     steps:
+      - name: Checar token
+        env: { IG_TOKEN: ${{ secrets.IG_TOKEN }} }
+        run: test -n "$IG_TOKEN" || { echo 'Sem IG_TOKEN ainda'; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
