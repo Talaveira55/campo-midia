@@ -10,15 +10,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checar token
-        env: { IG_TOKEN: ${{ secrets.IG_TOKEN }} }
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
         run: test -n "$IG_TOKEN" || { echo 'Sem IG_TOKEN ainda'; exit 1; }
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
+        with:
+          python-version: '3.12'
       - run: pip install pillow numpy
       - name: Gerar arte com cotações do dia
         id: arte
-        env: { TZ: America/Campo_Grande }
+        env:
+          TZ: America/Campo_Grande
         run: echo "arquivo=$(python bot/story.py | tail -1)" >> "$GITHUB_OUTPUT"
       - name: Subir a imagem
         run: |
