@@ -115,7 +115,8 @@ def main():
     hoje = datetime.date.today()
     linhas, data_ref = cotacoes()
     dr = datetime.datetime.strptime(data_ref, '%d/%m/%Y').date()
-    quando = 'ontem' if (hoje - dr).days == 1 else f'em {dr.strftime("%d/%m")}'
+    dias_sem = ['na segunda', 'na terça', 'na quarta', 'na quinta', 'na sexta', 'no sábado', 'no domingo']
+    quando = 'ontem' if (hoje - dr).days == 1 else f'{dias_sem[dr.weekday()]} ({dr.strftime("%d/%m")})'
     nome = f'midia/stories/{hoje.isoformat()}.png'
     os.makedirs(os.path.join(BASE, 'midia/stories'), exist_ok=True)
     estaticos.story({'foto': os.path.join(BASE, 'assets/fundo_story.jpg'),
