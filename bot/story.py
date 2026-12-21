@@ -49,7 +49,22 @@ class Tabelas(HTMLParser):
         if self._cell is not None: self._cell += d
 
 
+_CACHE = None
+
+
+def _cache():
+    # cotacoes/AAAA-MM-DD.json: tabelas coletadas pelo Chrome (o site bloqueia servidores do GitHub)
+    global _CACHE
+    if _CACHE is None:
+        f = os.path.join(BASE, 'cotacoes', datetime.date.today().isoformat() + '.json')
+        _CACHE = json.load(open(f)) if os.path.exists(f) else {}
+    return _CACHE
+
+
 def tabelas(url):
+    k = {'boi-gordo': 'boi', 'soja': 'soja', 'milho': 'milho'}[url.rstrip('/').split('/')[-1]]
+    if k in _cache():
+        return _cache()[k]
     p = Tabelas(); p.feed(get(url)); return p.tabs
 
 
@@ -82,7 +97,7 @@ def cotacoes():
         dd = datetime.datetime.strptime(d, '%d/%m/%Y').date()
         if (hoje - dd).days > 4:
             raise SystemExit(f'Dado velho ({d}); story não publicado.')
-    fx = json.loads(get('https://economia.awesomeapi.com.br/json/last/USD-BRL'))['USDBRL']
+    fx = _cache().get('fx') or json.loads(get('https://economia.awesomeapi.com.br/json/last/USD-BRL'))['USDBRL']
     brl = lambda v: 'R$ ' + f'{v:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
     var = lambda s: s if s.startswith(('-', '+')) else '+' + s
     out.append(('Boi gordo MS', brl(num(ms[1])), ''))

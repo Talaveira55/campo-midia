@@ -3,6 +3,9 @@ on:
   schedule:
     - cron: '7 10 * * 1-6'   # 06h07 em Campo Grande, de segunda a sábado
   workflow_dispatch:
+  push:
+    paths:
+      - 'cotacoes/**'
 permissions:
   contents: write
 jobs:
@@ -22,7 +25,10 @@ jobs:
         id: arte
         env:
           TZ: America/Campo_Grande
-        run: echo "arquivo=$(python bot/story.py | tail -1)" >> "$GITHUB_OUTPUT"
+        run: |
+          set -o pipefail
+          python bot/story.py | tee /tmp/out.txt
+          echo "arquivo=$(tail -1 /tmp/out.txt)" >> "$GITHUB_OUTPUT"
       - name: Subir a imagem
         run: |
           git config user.name robo && git config user.email robo@users.noreply.github.com
