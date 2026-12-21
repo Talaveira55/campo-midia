@@ -3,7 +3,12 @@ Variáveis de ambiente: IG_TOKEN (token de longa duração), IG_USER_ID (opciona
 """
 import os, time, json, urllib.request, urllib.parse
 
-API = 'https://graph.instagram.com/v21.0'
+IG_ID_PADRAO = '17841463232478806'  # @farialimadoagro
+
+
+def _api():
+    # Token do Facebook (EAA...) usa graph.facebook.com; token do Instagram (IG...) usa graph.instagram.com
+    return 'https://graph.facebook.com/v21.0' if os.environ.get('IG_TOKEN', '').strip().startswith('EAA') else 'https://graph.instagram.com/v21.0'
 
 
 def _req(url, data=None):
@@ -27,12 +32,14 @@ def user_id():
     uid = os.environ.get('IG_USER_ID', '').strip()
     if uid:
         return uid
-    return _req(f'{API}/me?fields=user_id,username&access_token={token()}')['user_id']
+    if token().startswith('EAA'):
+        return IG_ID_PADRAO
+    return _req(f'{_api()}/me?fields=user_id,username&access_token={token()}')['user_id']
 
 
 def _wait(cid, tries=60):
     for _ in range(tries):
-        st = _req(f'{API}/{cid}?fields=status_code,status&access_token={token()}')
+        st = _req(f'{_api()}/{cid}?fields=status_code,status&access_token={token()}')
         if st.get('status_code') == 'FINISHED':
             return
         if st.get('status_code') == 'ERROR':
@@ -42,7 +49,7 @@ def _wait(cid, tries=60):
 
 
 def _publish(cid):
-    return _req(f'{API}/{user_id()}/media_publish', {'creation_id': cid, 'access_token': token()})['id']
+    return _req(f'{_api()}/{user_id()}/media_publish', {'creation_id': cid, 'access_token': token()})['id']
 
 
 def publicar(tipo, url, legenda='', colaboradores=None):
@@ -57,12 +64,14 @@ def publicar(tipo, url, legenda='', colaboradores=None):
         d.update(image_url=url, caption=legenda)
     if colaboradores:
         d['collaborators'] = json.dumps(colaboradores)
-    cid = _req(f'{API}/{user_id()}/media', d)['id']
+    cid = _req(f'{_api()}/{user_id()}/media', d)['id']
     _wait(cid)
     return _publish(cid)
 
 
 def renovar_token():
     """Renova o token de longa duração (vale 60 dias). Devolve o token novo."""
+    if token().startswith('EAA'):
+        raise SystemExit('Token do Facebook: renovação automática não se aplica; gere outro no painel da Meta quando vencer.')
     r = _req(f'https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token={token()}')
     return r['access_token']
