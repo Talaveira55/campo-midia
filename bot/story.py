@@ -105,6 +105,7 @@ def cotacoes():
     out.append(('Bezerro MS', brl(num(b[1])), var(b[2])))
     out.append(('Soja Paranaguá', brl(num(soja[1])), var(soja[2])))
     out.append(('Milho Cepea', brl(num(milho[1])), var(milho[2])))
+    fx = fx.get('USDBRL', fx)
     pct = float(fx['pctChange'])
     out.append(('Dólar', brl(float(fx['bid'])), f'{pct:+.2f}%'.replace('.', ',')))
     return out, c[0]
