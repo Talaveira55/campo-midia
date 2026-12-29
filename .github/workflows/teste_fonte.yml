@@ -8,13 +8,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36'
-          for u in \
-            https://www.cepea.org.br/br/indicador/boi-gordo.aspx \
-            https://www.cepea.org.br/br/indicador/soja.aspx \
-            https://www.cepea.org.br/br/indicador/milho.aspx \
-            https://www.noticiasagricolas.com.br/cotacoes/boi-gordo ; do
-            code=$(curl -s -A "$UA" -o /tmp/p.html -w '%{http_code}' --max-time 25 "$u")
-            echo "$code $(wc -c </tmp/p.html) $u"
-            grep -o '<td[^>]*>[0-9]\{2\}/[0-9]\{2\}/[0-9]\{4\}</td>[^<]*<td[^>]*>[0-9.,]*' /tmp/p.html | head -3
-          done
+          pip -q install beautifulsoup4
+          python3 - <<'P'
+          import urllib.request
+          from bs4 import BeautifulSoup
+          UA={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36'}
+          for k in ['boi-gordo','soja','milho']:
+              h=urllib.request.urlopen(urllib.request.Request(f'https://www.cepea.org.br/br/indicador/{k}.aspx',headers=UA),timeout=25).read().decode('utf-8','ignore')
+              s=BeautifulSoup(h,'html.parser')
+              for i,t in enumerate(s.find_all('table')[:3]):
+                  prev=t.find_previous(['h2','h3','h4','caption','p'])
+                  print('==',k,i,(prev.get_text(' ',strip=True)[:90] if prev else ''))
+                  for r in t.find_all('tr')[:3]: print('  ',[c.get_text(' ',strip=True) for c in r.find_all(['th','td'])])
+          P
