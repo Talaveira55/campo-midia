@@ -92,13 +92,26 @@ def cepea(ind):
     raise SystemExit(f'Cepea {ind}: tabela não encontrada')
 
 
+def dolar():
+    """Dólar PTAX do Banco Central (abre no GitHub); se falhar, tenta a AwesomeAPI."""
+    try:
+        f = datetime.date.today(); i = f - datetime.timedelta(days=10)
+        u = ("https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@i,dataFinalCotacao=@f)"
+             f"?@i='{i:%m-%d-%Y}'&@f='{f:%m-%d-%Y}'&$format=json")
+        v = json.loads(get(u))['value']
+        a, b = v[-2]['cotacaoVenda'], v[-1]['cotacaoVenda']
+        return {'bid': b, 'pctChange': (b / a - 1) * 100}
+    except Exception:
+        return json.loads(get('https://economia.awesomeapi.com.br/json/last/USD-BRL'))['USDBRL']
+
+
 def cotacoes_cepea():
     hoje = datetime.date.today()
     c, b, soja, milho = cepea('boi-gordo'), cepea('bezerro'), cepea('soja'), cepea('milho')
     for d in (c[0], b[0], soja[0], milho[0]):
         if (hoje - datetime.datetime.strptime(d, '%d/%m/%Y').date()).days > 4:
             raise SystemExit(f'Dado velho ({d}); story não publicado.')
-    fx = json.loads(get('https://economia.awesomeapi.com.br/json/last/USD-BRL'))['USDBRL']
+    fx = dolar()
     brl = lambda v: 'R$ ' + f'{v:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
     var = lambda s: s if s.startswith(('-', '+')) else '+' + s
     out = [('Boi gordo Cepea', brl(num(c[1])), var(c[2])),
@@ -155,7 +168,7 @@ def main():
                      'dia': f'{DIAS[hoje.weekday()]}, {hoje.day} de {MESES[hoje.month-1]}',
                      'titulo': 'Bom dia, *produtor*', 'intro': f'Como o mercado fechou {quando}:',
                      'linhas': linhas, 'rodape': 'Bom dia e boa lida!',
-                     'fonte': ('Fontes: Cepea/Esalq, Scot Consultoria e AwesomeAPI' if _cache() else 'Fontes: Cepea/Esalq e AwesomeAPI')},
+                     'fonte': ('Fontes: Cepea/Esalq, Scot Consultoria e AwesomeAPI' if _cache() else 'Fontes: Cepea/Esalq e Banco Central')},
                     os.path.join(BASE, nome))
     from PIL import Image
     jpg = nome.replace('.png', '.jpg')

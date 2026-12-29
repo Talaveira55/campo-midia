@@ -12,3 +12,4 @@ jobs:
       - run: pip -q install pillow numpy
       - env: {TZ: America/Campo_Grande}
         run: python -c "import sys; sys.path.insert(0,'bot'); import story; print(story.cotacoes())"
+# rerun
