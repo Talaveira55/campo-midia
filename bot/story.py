@@ -81,7 +81,38 @@ def linha_dados(tab, chave=None):
     return None
 
 
+def cepea(ind):
+    """Primeira tabela do indicador Cepea: [data, valor, var/dia, ...]. O site do Cepea abre nos servidores do GitHub."""
+    h = get(f'https://www.cepea.org.br/br/indicador/{ind}.aspx')
+    for tr in re.findall(r'<tr[^>]*>(.*?)</tr>', h, re.S):
+        cs = [re.sub(r'<[^>]+>|&nbsp;', ' ', c).strip() for c in re.findall(r'<t[dh][^>]*>(.*?)</t[dh]>', tr, re.S)]
+        cs = [' '.join(c.split()) for c in cs]
+        if len(cs) >= 3 and re.match(r'\d{2}/\d{2}/\d{4}$', cs[0]):
+            return cs
+    raise SystemExit(f'Cepea {ind}: tabela não encontrada')
+
+
+def cotacoes_cepea():
+    hoje = datetime.date.today()
+    c, b, soja, milho = cepea('boi-gordo'), cepea('bezerro'), cepea('soja'), cepea('milho')
+    for d in (c[0], b[0], soja[0], milho[0]):
+        if (hoje - datetime.datetime.strptime(d, '%d/%m/%Y').date()).days > 4:
+            raise SystemExit(f'Dado velho ({d}); story não publicado.')
+    fx = json.loads(get('https://economia.awesomeapi.com.br/json/last/USD-BRL'))['USDBRL']
+    brl = lambda v: 'R$ ' + f'{v:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
+    var = lambda s: s if s.startswith(('-', '+')) else '+' + s
+    out = [('Boi gordo Cepea', brl(num(c[1])), var(c[2])),
+           ('Bezerro MS', brl(num(b[1])), var(b[2])),
+           ('Soja Paranaguá', brl(num(soja[1])), var(soja[2])),
+           ('Milho Cepea', brl(num(milho[1])), var(milho[2]))]
+    pct = float(fx['pctChange'])
+    out.append(('Dólar', brl(float(fx['bid'])), f'{pct:+.2f}%'.replace('.', ',')))
+    return out, c[0]
+
+
 def cotacoes():
+    if not _cache():
+        return cotacoes_cepea()
     hoje = datetime.date.today()
     out = []
     boi = tabelas('https://www.noticiasagricolas.com.br/cotacoes/boi-gordo')
@@ -124,7 +155,7 @@ def main():
                      'dia': f'{DIAS[hoje.weekday()]}, {hoje.day} de {MESES[hoje.month-1]}',
                      'titulo': 'Bom dia, *produtor*', 'intro': f'Como o mercado fechou {quando}:',
                      'linhas': linhas, 'rodape': 'Bom dia e boa lida!',
-                     'fonte': 'Fontes: Cepea/Esalq, Scot Consultoria e AwesomeAPI'},
+                     'fonte': ('Fontes: Cepea/Esalq, Scot Consultoria e AwesomeAPI' if _cache() else 'Fontes: Cepea/Esalq e AwesomeAPI')},
                     os.path.join(BASE, nome))
     from PIL import Image
     jpg = nome.replace('.png', '.jpg')
