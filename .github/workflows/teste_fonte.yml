@@ -13,10 +13,10 @@ jobs:
           import urllib.request
           from bs4 import BeautifulSoup
           UA={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36'}
-          for k in ['boi-gordo','soja','milho']:
+          for k in ['bezerro']:
               h=urllib.request.urlopen(urllib.request.Request(f'https://www.cepea.org.br/br/indicador/{k}.aspx',headers=UA),timeout=25).read().decode('utf-8','ignore')
               s=BeautifulSoup(h,'html.parser')
-              for i,t in enumerate(s.find_all('table')[:3]):
+              for i,t in enumerate(s.find_all('table')[:8]):
                   prev=t.find_previous(['h2','h3','h4','caption','p'])
                   print('==',k,i,(prev.get_text(' ',strip=True)[:90] if prev else ''))
                   for r in t.find_all('tr')[:3]: print('  ',[c.get_text(' ',strip=True) for c in r.find_all(['th','td'])])
