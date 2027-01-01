@@ -1,0 +1,32 @@
+name: Comentários (listar / responder)
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: listar ou responder
+        default: listar
+  push:
+    paths:
+      - 'comentarios/respostas.json'
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Executar
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          MODO: ${{ github.event.inputs.modo || 'responder' }}
+        run: python -m bot.comentarios "$MODO"
+      - name: Salvar
+        run: |
+          git config user.name robo && git config user.email robo@users.noreply.github.com
+          git add comentarios && git commit -m "comentarios $MODO $(date +%F-%H%M)" && git push || echo nada
+        env:
+          MODO: ${{ github.event.inputs.modo || 'responder' }}
